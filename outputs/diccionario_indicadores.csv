@@ -1,0 +1,88 @@
+﻿"ind_id","seccion","indicador","incluido_pca","motivo_exclusion"
+"ind_01","ESTRUCTURA DE ACTIVOS","Disponibilidades / Activos",TRUE,NA
+"ind_02","ESTRUCTURA DE ACTIVOS","Cartera Neta / Activo",TRUE,NA
+"ind_03","ESTRUCTURA DE PASIVOS","Oblig. con el Público/Pasivo+Patrimonio",TRUE,NA
+"ind_04","ESTRUCTURA DE PASIVOS","Oblig. con el Público y con Empresas Públicas/Pasivo+Patrimonio",TRUE,NA
+"ind_05","ESTRUCTURA DE PASIVOS","Oblig. con Bancos y Ent. Fin./Pasivo+Patrimonio",TRUE,NA
+"ind_06","ESTRUCTURA DE PASIVOS","Oblig. Subordinadas/Pasivo+Patrimonio",TRUE,NA
+"ind_07","ESTRUCTURA DE OBLIGACIONES","Oblig. Personas Jurídicas e Institucionales /Total Oblig. Público",TRUE,NA
+"ind_08","ESTRUCTURA DE OBLIGACIONES","Oblig. Personas Naturales /Total Oblig. Público",TRUE,NA
+"ind_09","ESTRUCTURA DE OBLIGACIONES","Días de permanencia de los depósitos a plazo fijo",TRUE,NA
+"ind_10","CALIDAD DE CARTERA (1)","Cartera Vigente Total/Cartera (1)",TRUE,NA
+"ind_11","CALIDAD DE CARTERA (1)","Cartera reprogramada o reestructurada/ Cartera (1)",TRUE,NA
+"ind_12","CALIDAD DE CARTERA (1)","Cartera Vencida Total+Ejecución Total /Cartera (6)",TRUE,NA
+"ind_13","CALIDAD DE CARTERA (1)","Cartera reprogramada o reestructurada vigente/ Cartera vigente total",TRUE,NA
+"ind_14","CALIDAD DE CARTERA (1)","Cartera Reprog. o Reestruct. Vencida y Ejec./ Cartera Reprog. o Reestruct. Total (6)",TRUE,NA
+"ind_15","CALIDAD DE CARTERA (1)","Prod. Financieros Devengados por Cobrar Cartera/Cartera (1)",TRUE,NA
+"ind_16","CALIDAD DE CARTERA (1)","Prev. Cartera Incobrable/Cartera (1)",TRUE,NA
+"ind_17","CALIDAD DE CARTERA (1)","A Cartera con requerimiento de previsión conforme a (2)",TRUE,NA
+"ind_18","CALIDAD DE CARTERA (1)","B Cartera con requerimiento de previsión conforme a (3)",TRUE,NA
+"ind_19","CALIDAD DE CARTERA (1)","C Cartera con requerimiento de previsión del 20%",TRUE,NA
+"ind_20","CALIDAD DE CARTERA (1)","D Cartera con requerimiento de previsión del 50%",TRUE,NA
+"ind_21","CALIDAD DE CARTERA (1)","E Cartera con requerimiento de previsión del 80%",TRUE,NA
+"ind_22","CALIDAD DE CARTERA (1)","F Cartera con requerimiento de previsión del 100%",TRUE,NA
+"ind_23","LIQUIDEZ","Disponibilidades/Oblig.a Corto Plazo (4)",TRUE,NA
+"ind_24","LIQUIDEZ","Disponib.+Inv.Temp./Oblig.a Corto Plazo",TRUE,NA
+"ind_25","LIQUIDEZ","Disponib.+Inv.Temp./Pasivo",TRUE,NA
+"ind_26","LIQUIDEZ","Disponibilidades+Inv.Temporarias/Activo",TRUE,NA
+"ind_27","LIQUIDEZ","Activos líquidos/Pasivos de corto plazo (5)",TRUE,NA
+"ind_28","SOLVENCIA","Patrimonio/Activo",TRUE,NA
+"ind_29","SOLVENCIA","Patrimonio/Activo+Contingte.",TRUE,NA
+"ind_30","SOLVENCIA","Cartera Vencida Total + Ejecución Total / Patrimonio",TRUE,NA
+"ind_31","SOLVENCIA","Cartera Vencida + Ejec. reprog. o reestruct./Patrimonio",TRUE,NA
+"ind_32","SOLVENCIA","Cartera Vencida Total + Eje.Total - Prev/Patrimonio",TRUE,NA
+"ind_33","SOLVENCIA","Coeficiente de Adecuación Patrimonial",TRUE,NA
+"ind_34","ESTRUCTURA FINANCIERA","Activo Productivo/Activo+Contingente",TRUE,NA
+"ind_35","ESTRUCTURA FINANCIERA","Pasivo con Costo/Pasivo+Contingente",TRUE,NA
+"ind_36","ESTRUCTURA FINANCIERA","Activo Productivo-Pasivo con Costo/Pasivo con Costo",TRUE,NA
+"ind_37","ESTRUCTURA FINANCIERA","Activo improductivo/Patrimonio",TRUE,NA
+"ind_38","RENTABILIDAD (1)","Resultado Financiero Bruto/(Activo + Contingente)",TRUE,NA
+"ind_39","RENTABILIDAD (1)","Resultado de Operación Bruto/(Activo+Contingente)",TRUE,NA
+"ind_40","RENTABILIDAD (1)","Resultado de operación después de Incobrables/(Activo + Contingente)",TRUE,NA
+"ind_41","RENTABILIDAD (1)","Resultado de Operación Neto/(Activo + Contingente)",TRUE,NA
+"ind_42","RENTABILIDAD (1)","Resultado de Operación Neto Antes de Impuestos/(Activo+Contingente)",TRUE,NA
+"ind_43","RENTABILIDAD (1)","Resultado Neto de la Gestión/(Activo+Contingente) (ROA)",TRUE,NA
+"ind_44","RENTABILIDAD (1)","Resultado Neto de la Gestión/Patrimonio (ROE)",TRUE,NA
+"ind_45","RESULTADOS (1)","Ingresos Financieros/Activo+Contingente",TRUE,NA
+"ind_46","RESULTADOS (1)","Gastos Financieros/Activo+Contingente",TRUE,NA
+"ind_47","RESULTADOS (1)","Gastos Financieros/Pasivos con costo promedio",TRUE,NA
+"ind_48","RESULTADOS (1)","Ajustes netos por inflación y por diferencias de cambio/Activo+Conting.(2)",TRUE,NA
+"ind_49","RESULTADOS (1)","Cargos por Incob. Netos de Recuper./Activo+Conting.",TRUE,NA
+"ind_50","RESULTADOS (1)","Otros Ingresos Operativos Netos/Activo+Contingente",TRUE,NA
+"ind_51","RESULTADOS (1)","Gastos de Administración/Activo+Contingente",FALSE,"Duplicado exacto con signo opuesto de ind_66 (r = -1.000)"
+"ind_52","RESULTADOS (1)","Ing. Extraord. y de Gest. Ant. Netos/Activo+Conting.",TRUE,NA
+"ind_53","RESULTADOS (1)","Deprec. y Desval. Bienes de Uso/Bienes de Uso-Terrenos",TRUE,NA
+"ind_54","INGRESOS Y GASTOS FINANCIEROS (1)","Productos por Cartera Vigente/Cartera Vigente",TRUE,NA
+"ind_55","INGRESOS Y GASTOS FINANCIEROS (1)","Productos por Cartera Reprog. y Reestruct. Vigente/Cartera Reprog. y Reestruct. Vigente",TRUE,NA
+"ind_56","INGRESOS Y GASTOS FINANCIEROS (1)","Productos por Cartera Vencida y en Ejecución/Cartera Vencida y en Ejecución",TRUE,NA
+"ind_57","INGRESOS Y GASTOS FINANCIEROS (1)","Productos por Cartera Reprog. y Reestruct. Vencida y en Ejec./Cartera Reprog. y Reestruct. Vencida",TRUE,NA
+"ind_58","INGRESOS Y GASTOS FINANCIEROS (1)","Int. penales Cartera Vencida Total/Productos cartera vencida total",TRUE,NA
+"ind_59","INGRESOS Y GASTOS FINANCIEROS (1)","Int. penales Cartera en Ejecución Total/Productos cartera en Ejecución",TRUE,NA
+"ind_60","INGRESOS Y GASTOS FINANCIEROS (1)","Int. penales Cartera Vencida Total y en Ejecución Total/Productos cartera Vencida Total y en Ejecución",TRUE,NA
+"ind_61","INGRESOS Y GASTOS FINANCIEROS (1)","Int. Oblig. Púb. a la Vista/Oblig. Púb. a la Vista",TRUE,NA
+"ind_62","INGRESOS Y GASTOS FINANCIEROS (1)","Int. Depósitos Caja de Ahorro/Oblig. Púb. Ctas. Ahorro",TRUE,NA
+"ind_63","INGRESOS Y GASTOS FINANCIEROS (1)","Int. Depósitos Púb. a Plazo/Depósitos Púb. a Plazo",TRUE,NA
+"ind_64","INGRESOS Y GASTOS FINANCIEROS (1)","Int. Oblig. con Emp. públicas/Oblig. c/emp. públicas",TRUE,NA
+"ind_65","INGRESOS Y GASTOS FINANCIEROS (1)","Cargos por Oblig. con el B.C.B./Oblig. con el B.C.B.",TRUE,NA
+"ind_66","RATIOS DE EFICIENCIA (1)","Gastos de Administración/(Activo+Contingente)",TRUE,NA
+"ind_67","RATIOS DE EFICIENCIA (1)","Gastos de Administración/Activo Productivo Promedio neto de Contingente",TRUE,NA
+"ind_68","RATIOS DE EFICIENCIA (1)","Gastos de Administración/(Cartera+Contingente)",TRUE,NA
+"ind_69","RATIOS DE EFICIENCIA (1)","Gastos de Administración/Depósitos(3)",TRUE,NA
+"ind_70","ESTRUCTURA DE GASTOS DE ADMINISTRACIÓN","Gastos de Personal/Gastos de Administración",TRUE,NA
+"ind_71","ESTRUCTURA DE GASTOS DE ADMINISTRACIÓN","Deprec.y Amortizaciones/Gastos de Administración",TRUE,NA
+"ind_72","ESTRUCTURA DE GASTOS DE ADMINISTRACIÓN","Otros Gastos Administración/Gastos de Administración",TRUE,NA
+"ind_73","ESTRUCTURA DE GASTOS DE ADMINISTRACIÓN","Gastos de Administración/Total Egresos(4)",TRUE,NA
+"ind_74","CÁLCULO SPREAD EFECTIVO (1)","SPREAD EFECTIVO",TRUE,NA
+"ind_75","CÁLCULO SPREAD EFECTIVO (1)","MARGEN FINANCIERO (5)",TRUE,NA
+"ind_76","CÁLCULO SPREAD EFECTIVO (1)","Margen Financiero en Activos Productivos Promedio Neto de Contingente",TRUE,NA
+"ind_77","CÁLCULO SPREAD EFECTIVO (1)","Ingreso Financiero Promedio en Activos Productivos Neto de Contingente (6)",TRUE,NA
+"ind_78","CÁLCULO SPREAD EFECTIVO (1)","Costo Promedio de Fondos (7)",TRUE,NA
+"ind_79","CÁLCULO SPREAD EFECTIVO (1)","Impacto Activos Improductivos Promedio Neto de Contingente (8)",TRUE,NA
+"ind_80","CÁLCULO SPREAD EFECTIVO (1)","MARGEN OPERATIVO",TRUE,NA
+"ind_81","UTILIZACIÓN DEL SPREAD EFECTIVO (2)","SPREAD EFECTIVO",FALSE,"Duplicado exacto de ind_74 SPREAD EFECTIVO (r = +1.000)"
+"ind_82","UTILIZACIÓN DEL SPREAD EFECTIVO (2)","Incobrabilidad",TRUE,NA
+"ind_83","UTILIZACIÓN DEL SPREAD EFECTIVO (2)","Gastos administrativos",TRUE,NA
+"ind_84","UTILIZACIÓN DEL SPREAD EFECTIVO (2)","Resultados extraordinarios",TRUE,NA
+"ind_85","UTILIZACIÓN DEL SPREAD EFECTIVO (2)","Resultados gestiones anteriores",TRUE,NA
+"ind_86","UTILIZACIÓN DEL SPREAD EFECTIVO (2)","Ajustes netos por inflación y por diferencia de cambio",TRUE,NA
+"ind_87","UTILIZACIÓN DEL SPREAD EFECTIVO (2)","UTILIDAD NETA",TRUE,NA
