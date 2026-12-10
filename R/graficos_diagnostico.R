@@ -171,8 +171,10 @@ g_cl <- ggplot(panel, aes(x = PC1, y = PC2, color = cluster_nombre, fill = clust
     color = "Cluster", fill = "Cluster"
   ) +
   theme_minimal(base_size = 11) +
-  theme(legend.position = "bottom")
-print(g_cl) + guides(color = guide_legend(nrow = 2), fill = guide_legend(nrow = 2))
+  theme(legend.position = "bottom") +
+  guides(color = guide_legend(nrow = 2), fill = guide_legend(nrow = 2))
+
+print(g_cl)
 ggsave("outputs/figuras/clusters_pc1_pc2.png", g_cl, width = 8.5, height = 5.8, dpi = 300)
 
 cat("Listo: los 10 gráficos corregidos se guardaron en outputs/figuras/.\n")
