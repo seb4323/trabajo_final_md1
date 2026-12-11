@@ -1,0 +1,997 @@
+---
+title: "Sistema Financiero Boliviano (2024–2026)"
+output:
+  flexdashboard::flex_dashboard:
+    orientation: rows
+    vertical_layout: scroll
+    theme: flatly
+    self_contained: true
+    navbar:
+      - { title: "Datos: ASFI", href: "https://www.asfi.gob.bo/", align: right }
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE)
+
+library(flexdashboard)
+library(tidyverse)
+library(plotly)
+library(DT)
+
+ruta_rds <- if (file.exists("../outputs/resultados_modelo.rds")) {
+  "../outputs/resultados_modelo.rds"
+} else {
+  "outputs/resultados_modelo.rds"
+}
+res <- readRDS(ruta_rds)
+
+panel        <- res$panel_modelo
+tabla_var    <- res$tabla_varianza
+cargas       <- res$cargas_pca
+sil_pc5      <- res$sil_pc5
+comp_esp     <- res$comp_espacios
+perfiles     <- res$perfiles_clusters
+trayectorias <- res$trayectorias
+migraciones  <- res$migraciones
+
+colores_cl <- c(
+  "C1: Banca Tradicional"            = "#1B4F72",
+  "C2: Microfinanzas Especializadas" = "#6C3483",
+  "C3: Alta Solvencia"               = "#1E8449",
+  "C4: Entidades en Tensión"         = "#C0392B",
+  "C5: Núcleo Coop. y Microfin."     = "#D68910"
+)
+
+nombres_cortos_cl <- c(
+  "C1: Banca Tradicional"            = "C1: Banca Trad.",
+  "C2: Microfinanzas Especializadas" = "C2: Microfin. Esp.",
+  "C3: Alta Solvencia"               = "C3: Alta Solvencia",
+  "C4: Entidades en Tensión"         = "C4: En Tensión",
+  "C5: Núcleo Coop. y Microfin."     = "C5: Núcleo Coop."
+)
+
+fuente_ui <- list(family = "Segoe UI, Roboto, Helvetica, Arial, sans-serif", color = "#1E293B")
+
+limpiar_barra <- function(p) {
+  p |> config(
+    displaylogo = FALSE,
+    modeBarButtonsToRemove = c("select2d", "lasso2d", "autoScale2d", "toggleSpikelines")
+  )
+}
+
+idioma_dt <- list(
+  search = "Buscar:",
+  lengthMenu = "Mostrar _MENU_ filas",
+  info = "Mostrando _START_ a _END_ de _TOTAL_ registros",
+  infoEmpty = "Sin registros",
+  zeroRecords = "No se encontraron coincidencias",
+  paginate = list(previous = "Anterior", `next` = "Siguiente")
+)
+```
+
+<style>
+body {
+  background-color: #F1F5F9 !important;
+  font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif !important;
+  color: #1E293B;
+}
+.navbar-inverse {
+  background-color: #0F2942 !important;
+  border-color: #0B1F33 !important;
+  box-shadow: 0 2px 8px rgba(15, 41, 66, 0.2);
+}
+.navbar-inverse .navbar-brand {
+  color: #FFFFFF !important;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+}
+.navbar-inverse .navbar-nav > li > a {
+  color: #CBD5E1 !important;
+  font-weight: 500;
+}
+.navbar-inverse .navbar-nav > .active > a,
+.navbar-inverse .navbar-nav > .active > a:hover,
+.navbar-inverse .navbar-nav > .active > a:focus {
+  background-color: #1E4E79 !important;
+  color: #FFFFFF !important;
+  border-bottom: 3px solid #38BDF8;
+}
+.chart-wrapper {
+  background-color: #FFFFFF;
+  border: 1px solid #E2E8F0;
+  border-radius: 8px;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+  overflow: visible !important;
+}
+.chart-title {
+  background-color: #FFFFFF;
+  border-bottom: 1px solid #E2E8F0;
+  color: #0F2942;
+  font-size: 13.5px;
+  font-weight: 600;
+  padding: 9px 14px;
+  border-radius: 8px 8px 0 0;
+}
+.value-box {
+  border-radius: 8px !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+}
+.value-box,
+.value-box .value,
+.value-box .caption,
+.value-box p {
+  color: #FFFFFF !important;
+}
+.value-box .value {
+  font-size: 25px !important;
+  font-weight: 700 !important;
+  line-height: 1.15 !important;
+}
+.value-box .caption {
+  font-size: 12px !important;
+  opacity: 0.94;
+}
+.value-box .icon i {
+  color: rgba(255, 255, 255, 0.22) !important;
+}
+table.dataTable {
+  font-size: 11.5px !important;
+}
+table.dataTable thead th {
+  background-color: #F8FAFC;
+  color: #0F2942;
+  font-weight: 600;
+  padding: 6px 6px !important;
+}
+table.dataTable tbody td {
+  padding: 5px 6px !important;
+}
+.dt-buttons {
+  margin-right: 14px !important;
+  margin-bottom: 6px !important;
+}
+.dt-button {
+  background-color: #0F2942 !important;
+  background-image: none !important;
+  color: #FFFFFF !important;
+  border: none !important;
+  border-radius: 4px !important;
+  padding: 4px 11px !important;
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+}
+.dt-button:hover {
+  background-color: #1E4E79 !important;
+}
+</style>
+
+Mapa PCA y Resumen {data-icon="fa-compass"}
+=======================================================================
+
+Row {data-height=96}
+-----------------------------------------------------------------------
+
+### Entidades Monitoreadas
+
+```{r}
+valueBox(
+  value = "66 entidades",
+  caption = "5 subsistemas × 3 cortes (198 obs.)",
+  icon = "fa-building",
+  color = "#1B4F72"
+)
+```
+
+### Reducción Dimensional (PCA)
+
+```{r}
+valueBox(
+  value = "85 → 5 PCs",
+  caption = "56.3% varianza en codo (81.1% en 14)",
+  icon = "fa-compress",
+  color = "#2471A3"
+)
+```
+
+### Validación Clustering (k = 5)
+
+```{r}
+valueBox(
+  value = sprintf("Silueta %.3f", mean(panel$silueta_obs)),
+  caption = sprintf("ARI vs. Ward: %.3f | Hopkins: %.4f", res$ari_km_ward, res$hopkins_pc5),
+  icon = "fa-sitemap",
+  color = "#1E8449"
+)
+```
+
+### Dinámica Evolutiva (24 Meses)
+
+```{r}
+valueBox(
+  value = sprintf("%d migraciones", nrow(migraciones)),
+  caption = "Cambios de perfil (Oct 2024 → Oct 2026)",
+  icon = "fa-exchange",
+  color = "#B9770E"
+)
+```
+
+Row {data-height=468}
+-----------------------------------------------------------------------
+
+### Mapa Evolutivo PCA (PC1 vs. PC2) — Desliza o pulsa Reproducir para recorrer Oct 2024, 2025 y 2026
+
+```{r}
+df_mapa <- panel |>
+  mutate(
+    anio_txt = paste0("Oct ", anio),
+    tooltip = paste0(
+      "<b>", nombre_oficial, " (", entidad, ")</b><br>",
+      "Subsistema: ", subsistema_nombre, " (", subsistema, ")<br>",
+      "Corte: Oct ", anio, " | <b>", cluster_nombre, "</b><br>",
+      "PC1: ", round(PC1, 2), " | PC2: ", round(PC2, 2), "<br>",
+      "Mora: ", round(ind_12 * 100, 2), "% | Reprog.: ", round(ind_11 * 100, 2), "%<br>",
+      "ROA: ", round(ind_43 * 100, 2), "% | ROE: ", round(ind_44 * 100, 2), "%<br>",
+      "CAP: ", round(ind_33 * 100, 2), "% | Spread: ", round(ind_74 * 100, 2), "%<br>",
+      "Gasto Admin.: ", round(ind_66 * 100, 2), "% | Liq. CP: ", round(ind_27 * 100, 2), "%"
+    )
+  )
+
+plot_ly(
+  data = df_mapa,
+  x = ~PC1,
+  y = ~PC2,
+  frame = ~anio_txt,
+  color = ~cluster_nombre,
+  colors = colores_cl,
+  type = "scatter",
+  mode = "markers",
+  marker = list(size = 10.5, opacity = 0.88, line = list(width = 1, color = "#FFFFFF")),
+  text = ~tooltip,
+  hoverinfo = "text"
+) |>
+  layout(
+    font = fuente_ui,
+    xaxis = list(
+      title = list(text = "PC1 (19.9%): Margen financiero e intensidad operativa  [− Banca tradicional | + IFD]",
+                   standoff = 6, font = list(size = 12)),
+      zeroline = TRUE, zerolinecolor = "#CBD5E1", gridcolor = "#F1F5F9",
+      range = c(-9.2, 12.2)
+    ),
+    yaxis = list(
+      title = list(text = "PC2 (15.0%): Rentabilidad vs. deterioro", standoff = 8, font = list(size = 12)),
+      zeroline = TRUE, zerolinecolor = "#CBD5E1", gridcolor = "#F1F5F9",
+      range = c(-12.5, 18.2)
+    ),
+    legend = list(
+      orientation = "h", x = 0.5, xanchor = "center", y = 1.07, yanchor = "bottom",
+      font = list(size = 11), bgcolor = "rgba(255,255,255,0)"
+    ),
+    margin = list(l = 64, r = 20, t = 42, b = 88)
+  ) |>
+  animation_opts(frame = 900, transition = 450, redraw = FALSE) |>
+  animation_button(x = 0.01, y = -0.19, xanchor = "left", yanchor = "top", label = "Reproducir") |>
+  animation_slider(
+    x = 0.13, y = -0.16, len = 0.85,
+    pad = list(t = 8, b = 0),
+    currentvalue = list(prefix = "Corte: ", font = list(size = 12, color = "#0F2942"), offset = 6)
+  ) |>
+  limpiar_barra()
+```
+
+Row {data-height=435}
+-----------------------------------------------------------------------
+
+### Scree Plot y Varianza Acumulada (Primeros 20 de 85 PCs) {data-width=500}
+
+```{r}
+tv20 <- tabla_var |> slice_head(n = 20)
+
+plot_ly(tv20) |>
+  add_bars(
+    x = ~orden, y = ~var_pct, name = "Varianza individual (%)",
+    marker = list(color = ifelse(tv20$orden <= 5, "#1B4F72", "#BFD7EA")),
+    hovertemplate = "<b>PC%{x}</b><br>Varianza: %{y:.2f}%<extra></extra>"
+  ) |>
+  add_trace(
+    x = ~orden, y = ~var_acum, name = "Varianza acumulada (%)",
+    type = "scatter", mode = "lines+markers", yaxis = "y2",
+    line = list(color = "#C0392B", width = 2.4),
+    marker = list(color = "#C0392B", size = 5),
+    hovertemplate = "<b>PC1–PC%{x}</b><br>Acumulada: %{y:.2f}%<extra></extra>"
+  ) |>
+  layout(
+    font = fuente_ui,
+    xaxis = list(title = "Componente Principal", dtick = 2, gridcolor = "#F1F5F9"),
+    yaxis = list(
+      title = list(text = "Varianza individual (%)", standoff = 8),
+      range = c(0, 23), gridcolor = "#F1F5F9"
+    ),
+    yaxis2 = list(
+      title = list(text = "Varianza acumulada (%)", standoff = 12),
+      overlaying = "y", side = "right", range = c(0, 100),
+      tickvals = seq(0, 100, 20), showgrid = FALSE
+    ),
+    shapes = list(
+      list(type = "line", x0 = 5.5, x1 = 5.5, y0 = 0, y1 = 23,
+           line = list(dash = "dash", color = "#1E8449", width = 1.6))
+    ),
+    annotations = list(
+      list(x = 5.8, y = 20.8, text = "<b>Codo: 5 PCs (56.3%)</b>",
+           xanchor = "left", showarrow = FALSE,
+           font = list(size = 11.5, color = "#1E8449"))
+    ),
+    legend = list(orientation = "h", x = 0.5, xanchor = "center", y = 1.11, yanchor = "bottom"),
+    margin = list(l = 60, r = 72, t = 45, b = 50)
+  ) |>
+  limpiar_barra()
+```
+
+### Indicadores con Mayor Carga en los Ejes Principales (Selector PC1 / PC2 / PC3) {data-width=500}
+
+```{r}
+dicc_etq <- cargas |>
+  mutate(
+    etq_limpia = case_when(
+      ind_id == "ind_45" ~ "Ingresos Fin. / Activo",
+      ind_id == "ind_38" ~ "Res. Fin. Bruto / Activo",
+      ind_id == "ind_77" ~ "Ing. Fin. Act. Productivos",
+      ind_id == "ind_76" ~ "Margen Fin. Act. Prod.",
+      ind_id == "ind_75" ~ "Margen Financiero",
+      ind_id == "ind_74" ~ "Spread Efectivo",
+      ind_id == "ind_39" ~ "Res. Operación Bruto / Act.",
+      ind_id == "ind_40" ~ "Res. Op. desp. Incob.",
+      ind_id == "ind_66" ~ "Gasto Admin. / Activo",
+      ind_id == "ind_67" ~ "Gasto Admin. / Act. Prod.",
+      ind_id == "ind_83" ~ "Gasto Admin. (− en Spread)",
+      ind_id == "ind_72" ~ "Otros Gastos Admin. / G.A.",
+      ind_id == "ind_04" ~ "Oblig. Público y Emp. Púb.",
+      ind_id == "ind_03" ~ "Oblig. Público / Pas.+Pat.",
+      ind_id == "ind_87" ~ "Utilidad Neta (Spread)",
+      ind_id == "ind_42" ~ "Res. Op. Neto Antes Imp.",
+      ind_id == "ind_43" ~ "ROA (Res. Neto / Activo)",
+      ind_id == "ind_41" ~ "Res. Operación Neto / Act.",
+      ind_id == "ind_44" ~ "ROE (Res. Neto / Patrim.)",
+      ind_id == "ind_30" ~ "Mora / Patrimonio",
+      ind_id == "ind_11" ~ "Cartera Reprog. / Cartera",
+      ind_id == "ind_13" ~ "Reprog. Vigente / Cartera",
+      ind_id == "ind_12" ~ "Índice de Mora",
+      ind_id == "ind_32" ~ "(Mora − Prev.) / Patrim.",
+      ind_id == "ind_28" ~ "Patrimonio / Activo",
+      ind_id == "ind_29" ~ "Patrimonio / Act.+Cont.",
+      ind_id == "ind_33" ~ "CAP (Adecuación Patrim.)",
+      ind_id == "ind_16" ~ "Previsión / Cartera",
+      ind_id == "ind_22" ~ "Cartera Cat. F (Prev. 100%)",
+      ind_id == "ind_10" ~ "Cartera Vigente / Cartera",
+      ind_id == "ind_17" ~ "Cartera Cat. A (Normal)",
+      ind_id == "ind_47" ~ "Gasto Fin. / Pasivo Costo",
+      ind_id == "ind_07" ~ "Oblig. Personas Jurídicas",
+      ind_id == "ind_64" ~ "Int. Oblig. Emp. Públicas",
+      TRUE ~ str_to_sentence(str_trunc(str_remove_all(indicador, "\\s*\\(\\d+\\)"), 30))
+    )
+  )
+
+extraer_top_pc <- function(df, col_pc, n_top = 8) {
+  df |>
+    arrange(desc(abs(.data[[col_pc]]))) |>
+    slice_head(n = n_top) |>
+    transmute(
+      etq = etq_limpia,
+      indicador_full = indicador,
+      carga = .data[[col_pc]],
+      color_bar = if_else(carga >= 0, "#1B4F72", "#C0392B")
+    ) |>
+    arrange(carga)
+}
+
+c1 <- extraer_top_pc(dicc_etq, "PC1")
+c2 <- extraer_top_pc(dicc_etq, "PC2")
+c3 <- extraer_top_pc(dicc_etq, "PC3")
+
+plot_ly() |>
+  add_bars(
+    data = c1, y = ~etq, x = ~carga, orientation = "h", visible = TRUE, name = "PC1",
+    marker = list(color = ~color_bar),
+    text = ~sprintf("%+.3f", carga), textposition = "outside",
+    customdata = ~indicador_full,
+    hovertemplate = "<b>%{customdata}</b><br>Carga PC1: %{x:+.3f}<extra></extra>"
+  ) |>
+  add_bars(
+    data = c2, y = ~etq, x = ~carga, orientation = "h", visible = FALSE, name = "PC2",
+    marker = list(color = ~color_bar),
+    text = ~sprintf("%+.3f", carga), textposition = "outside",
+    customdata = ~indicador_full,
+    hovertemplate = "<b>%{customdata}</b><br>Carga PC2: %{x:+.3f}<extra></extra>"
+  ) |>
+  add_bars(
+    data = c3, y = ~etq, x = ~carga, orientation = "h", visible = FALSE, name = "PC3",
+    marker = list(color = ~color_bar),
+    text = ~sprintf("%+.3f", carga), textposition = "outside",
+    customdata = ~indicador_full,
+    hovertemplate = "<b>%{customdata}</b><br>Carga PC3: %{x:+.3f}<extra></extra>"
+  ) |>
+  layout(
+    font = fuente_ui,
+    showlegend = FALSE,
+    xaxis = list(title = "Peso en el autovector (rotation)", range = c(-0.30, 0.31),
+                 zeroline = TRUE, zerolinecolor = "#64748B", gridcolor = "#F1F5F9"),
+    yaxis = list(title = "", categoryorder = "array", categoryarray = c1$etq),
+    updatemenus = list(
+      list(
+        type = "buttons", direction = "right",
+        x = 0.5, xanchor = "center", y = 1.15, yanchor = "top",
+        bgcolor = "#F8FAFC", bordercolor = "#CBD5E1",
+        font = list(size = 11.5),
+        buttons = list(
+          list(method = "update", label = "PC1 (19.9%)",
+               args = list(list(visible = c(TRUE, FALSE, FALSE)),
+                           list(yaxis = list(title = "", categoryorder = "array", categoryarray = c1$etq)))),
+          list(method = "update", label = "PC2 (15.0%)",
+               args = list(list(visible = c(FALSE, TRUE, FALSE)),
+                           list(yaxis = list(title = "", categoryorder = "array", categoryarray = c2$etq)))),
+          list(method = "update", label = "PC3 (8.3%)",
+               args = list(list(visible = c(FALSE, FALSE, TRUE)),
+                           list(yaxis = list(title = "", categoryorder = "array", categoryarray = c3$etq))))
+        )
+      )
+    ),
+    margin = list(l = 175, r = 44, t = 54, b = 48)
+  ) |>
+  limpiar_barra()
+```
+
+Perfiles y Validación {data-icon="fa-layer-group"}
+=======================================================================
+
+Row {data-height=435}
+-----------------------------------------------------------------------
+
+### Perfiles Financieros por Cluster — Medianas (%) e Intensidad Relativa por Indicador {data-width=560}
+
+```{r}
+cols_heat <- c("mora_pct", "reprog_pct", "liquidez_cp_pct", "cap_pct",
+               "roa_pct", "roe_pct", "gasto_admin_pct", "spread_pct")
+etq_cols_heat <- c("Mora", "Reprog.", "Liq. CP", "CAP", "ROA", "ROE", "G. Admin.", "Spread")
+
+perf_ord <- perfiles |> arrange(desc(cluster_id))
+mat_val <- as.matrix(perf_ord[, cols_heat])
+# Estandarización por columna (indicador): tono indica solo menor a mayor valor relativo
+mat_z <- apply(mat_val, 2, \(x) as.numeric(scale(x)))
+rownames(mat_z) <- nombres_cortos_cl[as.character(perf_ord$cluster_nombre)]
+colnames(mat_z) <- etq_cols_heat
+
+mat_txt <- matrix(sprintf("%.1f%%", mat_val), nrow = nrow(mat_val), ncol = ncol(mat_val))
+mat_hover <- matrix(
+  paste0(
+    "<b>", rep(as.character(perf_ord$cluster_nombre), times = ncol(mat_val)), "</b><br>",
+    rep(etq_cols_heat, each = nrow(mat_val)), ": <b>", sprintf("%.2f%%", mat_val), "</b><br>",
+    "Nivel relativo en la columna (z): ", sprintf("%+.2f", mat_z)
+  ),
+  nrow = nrow(mat_val), ncol = ncol(mat_val)
+)
+
+anot_heat <- expand_grid(i = seq_len(nrow(mat_z)), j = seq_len(ncol(mat_z))) |>
+  pmap(\(i, j) {
+    list(
+      x = etq_cols_heat[j],
+      y = rownames(mat_z)[i],
+      text = paste0("<b>", mat_txt[i, j], "</b>"),
+      showarrow = FALSE,
+      font = list(
+        size = 11.5,
+        color = if (mat_z[i, j] > 0.72) "#FFFFFF" else "#0F2942"
+      )
+    )
+  })
+
+plot_ly(
+  x = etq_cols_heat,
+  y = rownames(mat_z),
+  z = mat_z,
+  type = "heatmap",
+  colorscale = list(
+    list(0.00, "#F8FAFC"),
+    list(0.30, "#E2ECF5"),
+    list(0.55, "#A9CCE3"),
+    list(0.80, "#2E86C1"),
+    list(1.00, "#154360")
+  ),
+  zmin = -1.6, zmax = 1.8,
+  hovertext = mat_hover,
+  hoverinfo = "text",
+  colorbar = list(title = "Nivel<br>rel. (z)", len = 0.78, thickness = 12)
+) |>
+  layout(
+    font = fuente_ui,
+    xaxis = list(title = "", side = "bottom", tickfont = list(size = 11.5)),
+    yaxis = list(title = "", tickfont = list(size = 11.5)),
+    annotations = anot_heat,
+    margin = list(l = 132, r = 56, t = 22, b = 45)
+  ) |>
+  limpiar_barra()
+```
+
+### Validación Externa: Cluster vs. Subsistema Legal (Ley N.° 393) {data-width=440}
+
+```{r}
+val_ext <- panel |>
+  count(subsistema, subsistema_nombre, cluster_nombre) |>
+  group_by(subsistema) |>
+  mutate(pct = n / sum(n) * 100) |>
+  ungroup()
+
+p_ext <- plot_ly()
+for (cl in levels(panel$cluster_nombre)) {
+  sub_d <- val_ext |> filter(cluster_nombre == cl)
+  p_ext <- p_ext |>
+    add_bars(
+      data = sub_d,
+      x = ~subsistema,
+      y = ~pct,
+      name = nombres_cortos_cl[cl],
+      marker = list(color = unname(colores_cl[cl])),
+      text = ~if_else(pct >= 10, paste0(round(pct, 0), "%"), ""),
+      textposition = "inside",
+      insidetextanchor = "middle",
+      textfont = list(color = "#FFFFFF", size = 11),
+      customdata = ~paste0(
+        "<b>", subsistema_nombre, " (", subsistema, ")</b><br>",
+        cluster_nombre, "<br>",
+        "Observaciones: ", n, " (", round(pct, 1), "%)"
+      ),
+      hovertemplate = "%{customdata}<extra></extra>"
+    )
+}
+
+p_ext |>
+  layout(
+    font = fuente_ui,
+    barmode = "stack",
+    xaxis = list(
+      title = list(text = "Subsistema Legal (ASFI)", standoff = 8),
+      categoryorder = "array", categoryarray = c("BMU", "BPY", "CAC", "EFV", "IFD")
+    ),
+    yaxis = list(title = "Composición (%)", range = c(0, 102), gridcolor = "#F1F5F9"),
+    legend = list(
+      orientation = "h", traceorder = "normal",
+      x = 0.5, xanchor = "center", y = 1.18, yanchor = "top",
+      font = list(size = 10.5)
+    ),
+    margin = list(l = 55, r = 18, t = 68, b = 48)
+  ) |>
+  limpiar_barra()
+```
+
+Row {data-height=465}
+-----------------------------------------------------------------------
+
+### Validación Interna: Silueta Promedio por Algoritmo y k (PC1:5) {data-width=500}
+
+```{r}
+metodos_cfg <- tribble(
+  ~col,       ~etq,               ~color,    ~ancho, ~tipo,
+  "kmeans",   "k-means (Euc.)",   "#1B4F72", 3.0,    "solid",
+  "ward.D2",  "Ward.D2 (Jer.)",   "#1E8449", 2.8,    "solid",
+  "pam_man",  "PAM (Manhattan)",  "#D68910", 2.0,    "solid",
+  "pam_euc",  "PAM (Euclidiana)", "#7F8C8D", 1.5,    "dot",
+  "promedio", "Jer. Promedio",    "#8E44AD", 1.6,    "dash",
+  "completo", "Jer. Completo",    "#2980B9", 1.4,    "dot",
+  "simple",   "Jer. Simple",      "#C0392B", 1.4,    "dash"
+)
+
+p_sil <- plot_ly()
+for (i in seq_len(nrow(metodos_cfg))) {
+  m <- metodos_cfg[i, ]
+  p_sil <- p_sil |>
+    add_trace(
+      x = sil_pc5$k,
+      y = sil_pc5[[m$col]],
+      name = m$etq,
+      type = "scatter",
+      mode = "lines+markers",
+      line = list(color = m$color, width = m$ancho, dash = m$tipo),
+      marker = list(color = m$color, size = if (m$ancho >= 2.8) 7 else 5),
+      hovertemplate = paste0("<b>", m$etq, "</b><br>k = %{x}<br>Silueta: %{y:.4f}<extra></extra>")
+    )
+}
+
+p_sil |>
+  layout(
+    font = fuente_ui,
+    xaxis = list(title = list(text = "Número de clusters (k)", standoff = 8),
+                 dtick = 1, gridcolor = "#F1F5F9"),
+    yaxis = list(title = "Silueta promedio", range = c(0.22, 0.54), gridcolor = "#F1F5F9"),
+    shapes = list(
+      list(type = "line", x0 = 5, x1 = 5, y0 = 0.22, y1 = 0.54,
+           line = list(dash = "dash", color = "#0F2942", width = 1.4))
+    ),
+    annotations = list(
+      list(x = 5, y = 0.365, text = "<b>Óptimo k = 5<br>(0.347)</b>",
+           showarrow = TRUE, arrowhead = 2, ax = 44, ay = -28,
+           font = list(size = 11, color = "#0F2942"), bgcolor = "#FFFFFF", bordercolor = "#CBD5E1"),
+      list(x = 2.08, y = 0.503, text = "k = 2 solo aísla a BNA (3 obs.)",
+           xanchor = "left", showarrow = FALSE,
+           font = list(size = 10.5, color = "#64748B"))
+    ),
+    legend = list(
+      orientation = "h", x = 0.5, xanchor = "center", y = 1.19, yanchor = "top",
+      font = list(size = 10.2)
+    ),
+    margin = list(l = 58, r = 20, t = 72, b = 48)
+  ) |>
+  limpiar_barra()
+```
+
+### Detección Multivariante de Outliers vía PCA ($T^2$ Estructural vs. $Q$ Residual) {data-width=500}
+
+```{r}
+df_out <- panel |>
+  mutate(
+    tipo_anomalia = factor(
+      case_when(
+        es_outlier_T2 & es_outlier_Q ~ "Estructural y residual",
+        es_outlier_T2 ~ "Estructural (PC1:5)",
+        es_outlier_Q  ~ "Residual (PC6:85)",
+        TRUE ~ "Rango normal"
+      ),
+      levels = c("Rango normal", "Residual (PC6:85)", "Estructural (PC1:5)", "Estructural y residual")
+    ),
+    tooltip = paste0(
+      "<b>", nombre_corto, " (", entidad, " - Oct ", anio, ")</b><br>",
+      "Subsistema: ", subsistema, " | ", cluster_nombre, "<br>",
+      "T² (PC1:5): ", round(T2_pca, 2), " (umbral: ", round(res$umbral_t2, 2), ")<br>",
+      "Q residual (PC6:85): ", round(Q_res, 2), " (umbral p95: ", round(res$umbral_q, 2), ")<br>",
+      "Mora: ", round(ind_12 * 100, 2), "% | ROA: ", round(ind_43 * 100, 2), "% | CAP: ", round(ind_33 * 100, 2), "%"
+    )
+  )
+
+col_out <- c(
+  "Rango normal"           = "#94A3B8",
+  "Residual (PC6:85)"      = "#D68910",
+  "Estructural (PC1:5)"    = "#E74C3C",
+  "Estructural y residual" = "#922B21"
+)
+
+p_out <- plot_ly()
+for (cat_o in levels(df_out$tipo_anomalia)) {
+  sub_o <- df_out |> filter(tipo_anomalia == cat_o)
+  p_out <- p_out |>
+    add_markers(
+      data = sub_o, x = ~T2_pca, y = ~Q_res, name = cat_o,
+      marker = list(
+        color = unname(col_out[cat_o]),
+        size = if (cat_o == "Rango normal") 6.5 else 9,
+        opacity = if (cat_o == "Rango normal") 0.65 else 0.92,
+        line = list(width = 0.7, color = "#FFFFFF")
+      ),
+      text = ~tooltip, hoverinfo = "text"
+    )
+}
+
+top_out_pts <- df_out |>
+  mutate(score_ext = T2_pca / max(T2_pca) + Q_res / max(Q_res)) |>
+  arrange(desc(score_ext)) |>
+  slice_head(n = 8) |>
+  mutate(
+    lab = paste0(entidad, "-", substr(anio, 3, 4)),
+    ax = case_when(
+      lab == "BNA-26" ~ -34,
+      lab == "CHO-26" ~ -32,
+      lab == "ICR-26" ~ -28,
+      lab == "IIM-26" ~ 28,
+      lab == "IFO-26" ~ 28,
+      lab == "IFO-25" ~ 26,
+      TRUE ~ 0
+    ),
+    ay = case_when(
+      lab == "CHO-26" ~ 10,
+      lab == "IIM-26" ~ 18,
+      lab == "BNA-26" ~ -16,
+      TRUE ~ -18
+    )
+  )
+
+anot_out <- pmap(top_out_pts, \(T2_pca, Q_res, lab, ax, ay, ...) {
+  list(
+    x = T2_pca, y = Q_res, text = paste0("<b>", lab, "</b>"),
+    showarrow = TRUE, arrowhead = 0, arrowcolor = "#94A3B8", arrowwidth = 0.8,
+    ax = ax, ay = ay, font = list(size = 10.5, color = "#1E293B")
+  )
+})
+
+p_out |>
+  layout(
+    font = fuente_ui,
+    xaxis = list(title = list(text = "Distancia estructural T² en PC1:5", standoff = 8),
+                 range = c(-1, 48), gridcolor = "#F1F5F9"),
+    yaxis = list(title = "Error residual Q en PC6:85", range = c(-5, 225), gridcolor = "#F1F5F9"),
+    shapes = list(
+      list(type = "line", x0 = res$umbral_t2, x1 = res$umbral_t2, y0 = 0, y1 = 225,
+           line = list(dash = "dash", color = "#C0392B", width = 1.3)),
+      list(type = "line", x0 = 0, x1 = 48, y0 = res$umbral_q, y1 = res$umbral_q,
+           line = list(dash = "dash", color = "#D68910", width = 1.3))
+    ),
+    annotations = anot_out,
+    legend = list(
+      orientation = "h", x = 0.5, xanchor = "center", y = 1.15, yanchor = "top",
+      font = list(size = 10.2)
+    ),
+    margin = list(l = 58, r = 20, t = 62, b = 48)
+  ) |>
+  limpiar_barra()
+```
+
+Row {data-height=335}
+-----------------------------------------------------------------------
+
+### Efecto del PCA en el Agrupamiento (Silueta en k = 5) {data-width=420}
+
+```{r}
+comp_ord <- comp_esp |>
+  mutate(espacio = factor(espacio, levels = c("PC1:5 (56.3%)", "PC1:14 (81.1%)", "85 variables Z")))
+
+plot_ly(comp_ord, x = ~espacio) |>
+  add_bars(
+    y = ~kmeans_k5, name = "k-means", marker = list(color = "#1B4F72"),
+    text = ~sprintf("%.3f", kmeans_k5), textposition = "outside",
+    hovertemplate = "%{x}<br>k-means: %{y:.4f}<extra></extra>"
+  ) |>
+  add_bars(
+    y = ~ward_k5, name = "Ward.D2", marker = list(color = "#1E8449"),
+    text = ~sprintf("%.3f", ward_k5), textposition = "outside",
+    hovertemplate = "%{x}<br>Ward.D2: %{y:.4f}<extra></extra>"
+  ) |>
+  add_bars(
+    y = ~pam_man_k5, name = "PAM (Man.)", marker = list(color = "#D68910"),
+    text = ~sprintf("%.3f", pam_man_k5), textposition = "outside",
+    hovertemplate = "%{x}<br>PAM (Man.): %{y:.4f}<extra></extra>"
+  ) |>
+  layout(
+    font = fuente_ui,
+    barmode = "group",
+    xaxis = list(title = ""),
+    yaxis = list(title = "Silueta promedio (k = 5)", range = c(0, 0.42), gridcolor = "#F1F5F9"),
+    legend = list(orientation = "h", x = 0.5, xanchor = "center", y = 1.14, yanchor = "top"),
+    margin = list(l = 55, r = 15, t = 42, b = 40)
+  ) |>
+  limpiar_barra()
+```
+
+### Resumen Numérico de los 5 Perfiles Financieros (Medianas en %) {data-width=580}
+
+```{r}
+perfiles |>
+  transmute(
+    Cluster = nombres_cortos_cl[as.character(cluster_nombre)],
+    Obs = n_obs,
+    Ent. = entidades_unicas,
+    Sil. = round(silueta_media, 2),
+    `Mora%` = round(mora_pct, 2),
+    `Repr%` = round(reprog_pct, 2),
+    `Liq%` = round(liquidez_cp_pct, 2),
+    `CAP%` = round(cap_pct, 2),
+    `ROA%` = round(roa_pct, 2),
+    `ROE%` = round(roe_pct, 2),
+    `G.Adm%` = round(gasto_admin_pct, 2),
+    `Sprd%` = round(spread_pct, 2)
+  ) |>
+  datatable(
+    rownames = FALSE,
+    class = "compact stripe hover",
+    options = list(dom = "t", pageLength = 5, ordering = FALSE, scrollX = TRUE)
+  ) |>
+  formatStyle("ROA%", color = styleInterval(0, c("#C0392B", "#1E8449")), fontWeight = "bold") |>
+  formatStyle("Mora%", backgroundColor = styleInterval(6, c("transparent", "#FADBD8")))
+```
+
+Trayectorias y Explorador {data-icon="fa-route"}
+=======================================================================
+
+Row {data-height=495}
+-----------------------------------------------------------------------
+
+### Trayectorias 2024 → 2025 → 2026 (Entidades que Migraron o con Mayor Desplazamiento) {data-width=580}
+
+```{r}
+ents_destacadas <- union(
+  migraciones$entidad,
+  trayectorias |> slice_head(n = 10) |> pull(entidad)
+)
+
+df_traj <- panel |>
+  filter(entidad %in% ents_destacadas) |>
+  arrange(entidad, anio) |>
+  mutate(
+    tam_anio = case_when(anio == 2024 ~ 7, anio == 2025 ~ 10.5, TRUE ~ 14.5),
+    borde_anio = if_else(anio == 2026, 1.8, 0.8),
+    color_borde = if_else(anio == 2026, "#0F2942", "#FFFFFF"),
+    tooltip = paste0(
+      "<b>", nombre_oficial, " (", entidad, ")</b><br>",
+      "Corte: Oct ", anio, " | Subsistema: ", subsistema, "<br>",
+      "Cluster: <b>", cluster_nombre, "</b><br>",
+      "PC1: ", round(PC1, 2), " | PC2: ", round(PC2, 2), "<br>",
+      "Mora: ", round(ind_12 * 100, 2), "% | ROA: ", round(ind_43 * 100, 2), "% | CAP: ", round(ind_33 * 100, 2), "%"
+    )
+  )
+
+p_traj <- plot_ly()
+
+for (ent in unique(df_traj$entidad)) {
+  sub_e <- df_traj |> filter(entidad == ent)
+  p_traj <- p_traj |>
+    add_trace(
+      data = sub_e, x = ~PC1, y = ~PC2,
+      type = "scatter", mode = "lines",
+      line = list(color = "#94A3B8", width = 1.6),
+      showlegend = FALSE, hoverinfo = "skip"
+    )
+}
+
+for (cl in levels(panel$cluster_nombre)) {
+  sub_c <- df_traj |> filter(cluster_nombre == cl)
+  if (nrow(sub_c) == 0) next
+  p_traj <- p_traj |>
+    add_markers(
+      data = sub_c, x = ~PC1, y = ~PC2,
+      name = nombres_cortos_cl[cl],
+      marker = list(
+        color = unname(colores_cl[cl]),
+        size = sub_c$tam_anio,
+        opacity = 0.92,
+        line = list(width = sub_c$borde_anio, color = sub_c$color_borde)
+      ),
+      text = ~tooltip, hoverinfo = "text"
+    )
+}
+
+pts_26 <- df_traj |>
+  filter(anio == 2026, entidad %in% c("BNA", "CHO", "VPR", "IID", "IIM", "CJO", "CPX", "PEF", "CMG", "CSP", "COO")) |>
+  mutate(
+    ax = case_when(
+      entidad == "BNA" ~ 30,
+      entidad == "VPR" ~ 28,
+      entidad == "CJO" ~ -28,
+      entidad == "CPX" ~ 28,
+      entidad == "PEF" ~ -28,
+      entidad == "CHO" ~ -28,
+      entidad == "COO" ~ 26,
+      TRUE ~ 0
+    ),
+    ay = case_when(
+      entidad == "BNA" ~ 0,
+      entidad == "VPR" ~ -14,
+      entidad == "CHO" ~ 18,
+      entidad == "COO" ~ 18,
+      entidad == "PEF" ~ 14,
+      TRUE ~ -20
+    )
+  )
+
+anot_traj <- pmap(pts_26, \(PC1, PC2, entidad, ax, ay, ...) {
+  list(
+    x = PC1, y = PC2, text = paste0("<b>", entidad, "</b>"),
+    showarrow = TRUE, arrowhead = 0, arrowcolor = "#94A3B8", arrowwidth = 0.8,
+    ax = ax, ay = ay, font = list(size = 10.5, color = "#0F2942")
+  )
+})
+
+anot_traj <- c(
+  anot_traj,
+  list(list(
+    xref = "paper", yref = "paper", x = 0.01, y = 0.99,
+    xanchor = "left", yanchor = "top", showarrow = FALSE,
+    text = "Tamaño: 2024 (pequeño) → 2025 → <b>2026 (grande con borde)</b>",
+    font = list(size = 10.5, color = "#475569"),
+    bgcolor = "rgba(248,250,252,0.88)", bordercolor = "#E2E8F0"
+  ))
+)
+
+p_traj |>
+  layout(
+    font = fuente_ui,
+    xaxis = list(title = "PC1 (19.9%): Margen financiero e intensidad operativa",
+                 zeroline = TRUE, zerolinecolor = "#CBD5E1", gridcolor = "#F1F5F9"),
+    yaxis = list(title = "PC2 (15.0%): Rentabilidad vs. deterioro",
+                 zeroline = TRUE, zerolinecolor = "#CBD5E1", gridcolor = "#F1F5F9"),
+    annotations = anot_traj,
+    legend = list(
+      orientation = "h", x = 0.5, xanchor = "center", y = 1.12, yanchor = "top",
+      font = list(size = 10.5)
+    ),
+    margin = list(l = 60, r = 20, t = 58, b = 52)
+  ) |>
+  limpiar_barra()
+```
+
+### Top 12 Mayor Desplazamiento Multivariante (PC1:5, 2024 → 2026) {data-width=420}
+
+```{r}
+top_mov <- trayectorias |>
+  slice_head(n = 12) |>
+  mutate(
+    label_ent = paste0(nombre_corto, " (", entidad, ")"),
+    estado = if_else(cambio_cluster, "Migró de cluster", "Mismo cluster"),
+    tooltip = paste0(
+      "<b>", nombre_corto, " (", entidad, " - ", subsistema, ")</b><br>",
+      "Desplazamiento PC1:5: <b>", round(desplaz_pc1_5, 2), "</b><br>",
+      "2024: ", cluster_nombre_2024, "<br>",
+      "2026: ", cluster_nombre_2026, "<br>",
+      "Δ Mora (24→26): ", sprintf("%+.2f pp", delta_mora_pp), "<br>",
+      "Δ ROA (24→26): ", sprintf("%+.2f pp", delta_roa_pp)
+    )
+  ) |>
+  arrange(desplaz_pc1_5)
+
+col_est <- c("Migró de cluster" = "#C0392B", "Mismo cluster" = "#2471A3")
+
+p_mov <- plot_ly()
+for (est in c("Migró de cluster", "Mismo cluster")) {
+  sub_m <- top_mov |> filter(estado == est)
+  p_mov <- p_mov |>
+    add_bars(
+      data = sub_m,
+      y = ~label_ent, x = ~desplaz_pc1_5, orientation = "h",
+      name = est,
+      marker = list(color = unname(col_est[est])),
+      text = ~sprintf("%.2f", desplaz_pc1_5),
+      textposition = "outside",
+      customdata = ~tooltip,
+      hovertemplate = "%{customdata}<extra></extra>"
+    )
+}
+
+p_mov |>
+  layout(
+    font = fuente_ui,
+    barmode = "overlay",
+    xaxis = list(title = "Distancia euclidiana en PC1:5", range = c(0, 9.3), gridcolor = "#F1F5F9"),
+    yaxis = list(title = "", categoryorder = "array", categoryarray = top_mov$label_ent,
+                 tickfont = list(size = 10.5)),
+    legend = list(orientation = "h", x = 0.5, xanchor = "center", y = 1.11, yanchor = "top"),
+    margin = list(l = 175, r = 30, t = 45, b = 50)
+  ) |>
+  limpiar_barra()
+```
+
+Row {data-height=540}
+-----------------------------------------------------------------------
+
+### Explorador Completo de las 66 Entidades (Oct 2024 – Oct 2026)
+
+```{r}
+panel |>
+  transmute(
+    Año = factor(anio),
+    Sub = factor(subsistema),
+    Sigla = entidad,
+    Entidad = nombre_corto,
+    Cluster = factor(nombres_cortos_cl[as.character(cluster_nombre)],
+                     levels = unname(nombres_cortos_cl)),
+    `Sil.` = round(silueta_obs, 2),
+    `Mora%` = round(ind_12 * 100, 2),
+    `Repr%` = round(ind_11 * 100, 2),
+    `Liq%` = round(ind_27 * 100, 2),
+    `CAP%` = round(ind_33 * 100, 2),
+    `ROA%` = round(ind_43 * 100, 2),
+    `ROE%` = round(ind_44 * 100, 2),
+    `G.Adm%` = round(ind_66 * 100, 2),
+    `Sprd%` = round(ind_74 * 100, 2),
+    PC1 = round(PC1, 2),
+    PC2 = round(PC2, 2)
+  ) |>
+  datatable(
+    rownames = FALSE,
+    filter = "top",
+    class = "compact stripe hover",
+    extensions = "Buttons",
+    options = list(
+      dom = "Blfrtip",
+      buttons = list(list(extend = "csv", text = "Descargar CSV", filename = "sistema_financiero_bolivia_2024_2026")),
+      pageLength = 10,
+      scrollX = TRUE,
+      language = idioma_dt
+    )
+  ) |>
+  formatStyle("ROA%", color = styleInterval(0, c("#C0392B", "#1E8449")), fontWeight = "bold") |>
+  formatStyle("Mora%", backgroundColor = styleInterval(6, c("transparent", "#FADBD8")))
+```
+
