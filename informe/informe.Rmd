@@ -1,0 +1,290 @@
+---
+output:
+  pdf_document:
+    number_sections: true
+    latex_engine: pdflatex
+bibliography: referencias.bib
+geometry: top=2.0cm, bottom=2.0cm, left=2.2cm, right=2.2cm
+fontsize: 10pt
+linestretch: 1.07
+colorlinks: true
+urlcolor: ucbnavy
+linkcolor: ucbnavy
+citecolor: black
+header-includes:
+  - \usepackage{booktabs}
+  - \usepackage{float}
+  - \usepackage{graphicx}
+  - \usepackage{xcolor}
+  - \usepackage{xurl}
+  - \usepackage{fancyhdr}
+  - \usepackage{titlesec}
+  - \usepackage{caption}
+  - \definecolor{ucbnavy}{HTML}{0F2942}
+  - \definecolor{ucbgray}{HTML}{475569}
+  - \renewcommand{\tablename}{Tabla}
+  - \renewcommand{\figurename}{Figura}
+  - \captionsetup{font=small, labelfont={bf,color=ucbnavy}, skip=4pt}
+  - \floatplacement{table}{!htb}
+  - \floatplacement{figure}{!htb}
+  - \titleformat{\section}{\large\bfseries\color{ucbnavy}}{\thesection.}{0.5em}{}
+  - \titleformat{\subsection}{\normalsize\bfseries\color{ucbnavy}}{\thesubsection}{0.5em}{}
+  - \titlespacing*{\section}{0pt}{10pt}{4pt}
+  - \titlespacing*{\subsection}{0pt}{7pt}{3pt}
+  - \pagestyle{fancy}
+  - \fancyhf{}
+  - \fancyhead[L]{\footnotesize\color{ucbgray}Minería de Datos I --- Sistema Financiero Boliviano (2024--2026)}
+  - \fancyhead[R]{\footnotesize\color{ucbgray}UCB ``San Pablo''}
+  - \fancyfoot[C]{\footnotesize\color{ucbgray}\thepage}
+  - \renewcommand{\headrulewidth}{0.4pt}
+  - \renewcommand{\footrulewidth}{0pt}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = FALSE,
+  message = FALSE,
+  warning = FALSE,
+  fig.align = "center"
+)
+
+library(tidyverse)
+library(knitr)
+
+ruta_rds <- if (file.exists("../outputs/resultados_modelo.rds")) {
+  "../outputs/resultados_modelo.rds"
+} else {
+  "outputs/resultados_modelo.rds"
+}
+res <- readRDS(ruta_rds)
+
+panel       <- res$panel_modelo
+perfiles    <- res$perfiles_clusters
+migraciones <- res$migraciones
+
+ruta_fig <- function(nombre) {
+  p <- file.path("../outputs/figuras", nombre)
+  if (file.exists(p)) p else file.path("outputs/figuras", nombre)
+}
+
+corto_cl <- function(x) {
+  recode(
+    as.character(x),
+    "C1: Banca Tradicional"            = "C1: Banca Trad.",
+    "C2: Microfinanzas Especializadas" = "C2: Microfin. Esp.",
+    "C3: Alta Solvencia"               = "C3: Alta Solvencia",
+    "C4: Entidades en Tensión"         = "C4: En Tensión",
+    "C5: Núcleo Coop. y Microfin."     = "C5: Núcleo Coop."
+  )
+}
+
+codigo_cl <- function(x) {
+  str_extract(as.character(x), "^C[1-5]")
+}
+
+# Inyecta tamaño de letra y separación de columnas DENTRO de \begin{table}
+mostrar_tabla <- function(df, ..., tam = "\\footnotesize", sep_col = "4pt") {
+  tex <- kable(df, format = "latex", booktabs = TRUE, ...) |> as.character()
+  tex <- sub(
+    "\\begin{tabular}",
+    paste0(tam, "\n\\setlength{\\tabcolsep}{", sep_col, "}\n\\begin{tabular}"),
+    tex,
+    fixed = TRUE
+  )
+  knitr::asis_output(tex)
+}
+```
+
+\begin{titlepage}
+\thispagestyle{empty}
+\centering
+\vspace*{0.1cm}
+
+{\large\bfseries\color{ucbnavy} UNIVERSIDAD CATÓLICA BOLIVIANA ``SAN PABLO''}\\[0.2cm]
+{\normalsize\bfseries UNIDAD ACADÉMICA LA PAZ}\\[0.15cm]
+{\normalsize Carrera de Economía e Inteligencia de Negocios}\\[0.5cm]
+{\normalsize\bfseries\color{ucbgray} MINERÍA DE DATOS I}
+
+\vspace{0.55cm}
+
+\IfFileExists{logo_ucb.png}{\includegraphics[height=8.8cm, keepaspectratio]{logo_ucb.png}}{\vspace{3cm}}
+
+\vspace{0.55cm}
+
+\color{ucbnavy}\rule{\textwidth}{1.3pt}\\[0.4cm]
+{\LARGE\bfseries Análisis Evolutivo del Sistema Financiero Boliviano (2024--2026) mediante PCA y Agrupamiento}\\[0.28cm]
+{\large\color{ucbgray} Segmentación multivariante, detección de atípicos y trayectorias en entidades reguladas por la ASFI}\\[0.32cm]
+
+\color{ucbnavy}\rule{\textwidth}{1.3pt}
+
+\vspace{1.0cm}
+
+\color{black}
+\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{rl}
+\textbf{Estudiante:}  & Juan Sebastian Carrasco Carrasco \\
+\textbf{Docente:}     & Alvaro Limber Chirino Gutiérrez \\
+\textbf{Dashboard:}   & \url{https://seb4323.github.io/trabajo_final_md1/} \\
+\textbf{Repositorio:} & \url{https://github.com/seb4323/trabajo_final_md1} \\
+\end{tabular}
+\renewcommand{\arraystretch}{1.0}
+
+\vfill
+
+{\normalsize\bfseries LA PAZ -- BOLIVIA}\\[0.15cm]
+{\normalsize Diciembre de 2026}
+
+\end{titlepage}
+
+\pagenumbering{arabic}
+\setcounter{page}{1}
+
+# Introducción y objetivo
+
+La Autoridad de Supervisión del Sistema Financiero (ASFI) publica mensualmente cerca de noventa indicadores sobre liquidez, calidad de cartera, solvencia, rentabilidad y eficiencia de las diferentes entidades reguladas. Sin embargo, reportarlos por separado según los cinco subsistemas legales de la Ley N.\textdegree{} 393 de Servicios Financieros dificulta comparar de forma integrada el desempeño real de las entidades y rastrear cambios de perfil en el tiempo.
+
+El objetivo de este estudio es sintetizar la estructura financiera de las entidades de intermediación bolivianas entre octubre de 2024 y octubre de 2026 mediante Análisis de Componentes Principales (PCA) estandarizado y agrupamiento, respondiendo tres preguntas: 1. qué dimensiones latentes resumen la variabilidad del sistema; 2. en qué medida los perfiles empíricos coinciden con la clasificación legal; y 3. qué entidades presentan comportamientos atípicos o migraciones de perfil en los 24 meses estudiados. El análisis se complementa con un dashboard interactivo en HTML publicado en \url{https://seb4323.github.io/trabajo_final_md1/}.
+
+# Descripción del dataset y preparación de datos
+
+Se descargaron **15 archivos Excel oficiales** de *Indicadores Financieros* de la ASFI correspondientes a los cinco subsistemas supervisados en tres cortes interanuales homogéneos (**octubre 2024, octubre 2025 y octubre 2026**) [@asfi2026]. Se excluyó al Banco de Desarrollo Productivo S.A.M. (BDP) por ser banca estatal de desarrollo de segundo piso con estructura no comparable.
+
+El proceso reproducible de depuración (`R/limpieza_consolidar_panel.R`) ejecutó tres etapas previas al modelado, conservando el panel limpio en escala original para el perfilamiento posterior:
+
+1. **Panel balanceado e identificadores:** Tras descartar totales agregados y notas al pie, se consolidó un panel completo de **66 entidades $\times$ 3 cortes = 198 observaciones** (Tabla 1). Se incorporó un catálogo oficial de nombres y se homologó el código de subsistema `COO` a `CAC` para evitar confusión con *Coop. COOPROLE* (`COO`).
+2. **Eliminación de duplicados exactos:** De los 87 indicadores comunes a los cinco subsistemas se removieron dos columnas duplicadas por construcción (`ind_51` e `ind_81`), conservando **85 indicadores únicos**, todos con varianza estrictamente positiva.
+3. **Valores perdidos:** Solo se registraron **2 `NA`** en todo el panel (0.01% de las celdas), ambos en *Coop. Magisterio Rural* (`CMR`, octubre 2025) para dos ratios de intereses penales sobre cartera vencida (`ind_58` e `ind_60`). Como la entidad tuvo saldo cero en el denominador (`ind_56 = 0`), la indeterminación $0/0$ se imputó con `0`.
+
+Antes del modelado (`R/pca_outliers.R`), el diagnóstico `diag(cov(X))` reveló una razón de $1.9 \times 10^{10}$ entre la varianza máxima (`ind_09`, días de permanencia de DPF: $44{,}341.44$) y la mínima (`ind_84`, resultados extraordinarios: $2.3 \times 10^{-6}$). Por ello, las 85 variables se estandarizaron a *Z-scores* (matriz de correlaciones) al estimar el PCA para evitar sesgos de escala [@johnson2014applied].
+
+```{r tabla-panel}
+tab_sub <- panel |>
+  distinct(subsistema, subsistema_nombre, entidad) |>
+  count(subsistema, subsistema_nombre, name = "Entidades") |>
+  mutate(
+    `Obs. (3 cortes)` = Entidades * 3,
+    `Part. (%)` = round(Entidades / sum(Entidades) * 100, 1)
+  ) |>
+  rename(Código = subsistema, `Subsistema (Ley N.° 393)` = subsistema_nombre)
+
+tab_sub <- bind_rows(
+  tab_sub,
+  tibble(
+    Código = "Total",
+    `Subsistema (Ley N.° 393)` = "Sistema financiero analizado",
+    Entidades = sum(tab_sub$Entidades),
+    `Obs. (3 cortes)` = sum(tab_sub$`Obs. (3 cortes)`),
+    `Part. (%)` = 100.0
+  )
+)
+
+mostrar_tabla(
+  tab_sub,
+  tam = "\\small",
+  sep_col = "7pt",
+  linesep = c("", "", "", "", "\\midrule", ""),
+  align = c("l", "l", "r", "r", "r"),
+  caption = "Composición del panel balanceado por subsistema (Oct 2024 -- Oct 2026)."
+)
+```
+
+\newpage
+
+# Metodología
+
+El proyecto se estructuró bajo el marco iterativo **CRISP-DM** [@chapman2000crispdm] en un flujo reproducible que consta de tres scripts secuenciales para la preparación del panel (`R/limpieza_consolidar_panel.R`), reducción dimensional y atípicos (`R/pca_outliers.R`), y agrupamiento con trayectorias (`R/clustering_trayectorias.R`), cuyos resultados alimentan el tablero interactivo (`dashboard/dashboard.Rmd`, con `flexdashboard`, `plotly` y `DT`) y este informe (`informe/informe.Rmd`).
+
+En la primera etapa de modelado (`R/pca_outliers.R`), se estimó un **único PCA estandarizado** sobre las 198 observaciones entidad-año para comparar posiciones temporales sin rotación de ejes [@johnson2014applied]. Tras contrastar el criterio de Kaiser ($\lambda > 1$: 18 PCs, 86.84%), el umbral del 80% (14 PCs, 81.06%) y el quiebre visual del *scree plot* entre `PC5` (5.99%, $\lambda = 5.09$) y `PC6` (4.11%), se decidió retener **5 componentes** (56.30% de la varianza, Figura 1, izquierda), interpretando sus cargas y evaluando atípicos multivariantes mediante la distancia estructural $T^2$ de Hotelling en `PC1:5`, el error residual $Q$ en `PC6:85` y una prueba de sensibilidad excluyendo el atípico principal (*Banco Nación Argentina*, BNA).
+
+En la segunda etapa (`R/clustering_trayectorias.R`), sobre los puntajes retenidos en `PC1:5` se siguió la secuencia de agrupamiento: 1. verificación de agrupabilidad con el **estadístico de Hopkins** ($H = 0.9993 > 0.75$) y la matriz de distancias ordenada [@tan2019introduction]; 2. cálculo de **distancia euclidiana ($L_2$)** como métrica principal y **Manhattan ($L_1$)** como contraste robusto con `PAM`; 3. selección previa de $k \in \{2,\dots,7\}$ y algoritmo comparando `k-means` (`nstart = 50`, semilla `4323`), `PAM` ($L_2$ y $L_1$) y cuatro enlaces jerárquicos (simple, completo, promedio y `ward.D2`) mediante correlación cofenética, WSS, silueta promedio, alturas de fusión y contraste frente a `PC1:14` y las 85 variables Z [@tan2019introduction]; y 4. ajuste definitivo, validación con silueta individual e Índice de Rand Ajustado (ARI), perfilamiento con medianas en escala original y seguimiento de trayectorias 2024-2026.
+
+**Uso transparente de IA generativa:** Se utilizó *Google Gemini* como herramienta de apoyo técnico para la generación y depuración de scripts en R, la mejora visual del dashboard y la revisión de redacción del informe. La obtención de datos oficiales, la ejecución reproducible del flujo de trabajo y la interpretación de los resultados fueron realizadas por mí.
+
+# Resultados y análisis
+
+## Dimensiones del PCA y elección del modelo de agrupamiento
+
+Los tres primeros componentes explican el 43.25% de la varianza con interpretación financiera directa: **PC1 (19.89%)** sintetiza *margen financiero e intensidad operativa* (*Ingresos Financieros/Activo* $+0.223$, *Resultado Financiero Bruto/Activo* $+0.222$, *Gasto Admin./Activo* $+0.214$), separando la banca múltiple tradicional (valores negativos) de las microfinancieras intensivas en margen y estructura (valores positivos); **PC2 (15.01%)** contrapone *rentabilidad neta* (*Utilidad Neta* $+0.244$, *ROA* $+0.242$, *ROE* $+0.213$) frente a mora y reprogramaciones; y **PC3 (8.34%)** refleja *solvencia patrimonial y cobertura* (*Patrimonio/Activo* $+0.246$, *CAP* $+0.236$).
+
+```{r fig-diagnostico, out.height="4.3cm", fig.show="hold", fig.cap="Izquierda: Scree plot del PCA estandarizado con codo en PC5 (56.3\\% de varianza). Derecha: Silueta promedio por k para k-means sobre PC1:5, con máximo claro en k = 5."}
+knitr::include_graphics(c(
+  ruta_fig("pca_screeplot.png"),
+  ruta_fig("eleccion_k_silueta_kmeans.png")
+))
+```
+
+Reducir la matriz a `PC1:5` mejoró sustancialmente la calidad de la segmentación: en $k = 5$, la silueta promedio de `k-means` aumentó de **0.1503** (85 variables Z) y **0.2091** (`PC1:14`) hasta **0.3469** (`PC1:5`), confirmando que descartar los componentes residuales atenúa el ruido de alta dimensión. Aunque los enlaces simple y promedio muestran `0.5028` en $k = 2$ (con mayor correlación cofenética en promedio, `0.816` frente a `0.651` en `ward.D2`), esa partición carece de utilidad práctica porque solo aísla los 3 registros de *Banco Nación Argentina* (`BNA`) frente a las restantes 195 observaciones. En cambio, tanto **`k-means`** (`0.3469`, $R^2 = 57.56\%$) como **`ward.D2`** (`0.3458`) alcanzan su pico exacto en **$k = 5$** (Figura 1, derecha), superando a `PAM` Manhattan (`0.2898`) y `PAM` euclidiano (`0.2566`), respaldados por el salto de fusión de Ward entre 5 y 4 grupos (`31.16` a `38.14`) y una elevada concordancia entre ambas particiones (**ARI = 0.8325**).
+
+## Perfilamiento en escala original y validación externa
+
+Para evitar distorsiones por valores atípicos, los cinco clusters se caracterizaron mediante **medianas en escala original** (Tabla 2) y se proyectaron en el plano real `PC1`--`PC2` (Figura 2). La partición separa cinco modelos de negocio bien definidos: **`C1` (Banca Tradicional)** combina la estructura administrativa más liviana y el mayor retorno sobre patrimonio con un `CAP` ajustado; **`C2` (Microfinanzas Especializadas)** opera con los mayores spreads y gastos administrativos propios del crédito en campo, manteniendo la mora y reprogramación más bajas; **`C3` (Alta Solvencia)** reúne entidades fuertemente capitalizadas y líquidas con alto `ROA` pero bajo apalancamiento; **`C4` (Entidades en Tensión)** concentra el deterioro crediticio y rentabilidades negativas; y **`C5` (Núcleo Coop. y Microfin.)** conforma el bloque central de desempeño intermedio.
+
+```{r tabla-perfiles}
+tab_perf <- perfiles |>
+  transmute(
+    Perfil = corto_cl(cluster_nombre),
+    Obs = n_obs,
+    Ent = entidades_unicas,
+    Sil = round(silueta_media, 2),
+    `Mora%` = round(mora_pct, 2),
+    `Repr%` = round(reprog_pct, 2),
+    `Liq%` = round(liquidez_cp_pct, 1),
+    `CAP%` = round(cap_pct, 1),
+    `ROA%` = round(roa_pct, 2),
+    `ROE%` = round(roe_pct, 1),
+    `G.Adm%` = round(gasto_admin_pct, 2),
+    `Sprd%` = round(spread_pct, 2)
+  )
+
+mostrar_tabla(
+  tab_perf,
+  tam = "\\footnotesize",
+  sep_col = "3.2pt",
+  linesep = "",
+  align = c("l", rep("r", 11)),
+  caption = "Perfiles financieros de los 5 clusters (medianas en escala original, \\%)."
+)
+```
+
+Al cruzar los clusters con el subsistema legal (**validación externa**), se observa que la categoría normativa no coincide plenamente con el perfil operativo: aunque 9 de 12 `BMU` pertenecen a `C1` y 7 de 8 `IFD` a `C2`, **BancoSol (`BSO`)** y **Banco Prodem (`BPR`)** se comportan como `C5` debido a su enfoque microfinanciero; **Banco Nación Argentina (`BNA`)** se ubica en `C3` por su capitalización extrema; **CIDRE (`ICI`)** se separa de las demás `IFD` hacia `C5`; y las tres EFV se dividen entre `C3` (*La Primera*, *El Progreso*) y `C4` (*La Promotora*).
+
+```{r fig-clusters, out.width="70%", fig.cap="Proyección de los 5 clusters de k-means en el plano real PC1 vs. PC2 (198 observaciones entidad-año)."}
+knitr::include_graphics(ruta_fig("clusters_pc1_pc2.png"))
+```
+
+\newpage
+## Evolución temporal (2024--2026), atípicos y análisis crítico
+
+En el periodo analizado, 58 de las 66 entidades mantuvieron estable su grupo y **8 entidades (12.1%) migraron de perfil** (Tabla 3). Destacan tres dinámicas: 1. **recuperación**, con *Coop. San Joaquín* (`CJO`) y *Coop. Pío X* (`CPX`) saliendo de `C4` hacia `C5` tras reducir su mora en más de 2 pp y elevar su `ROA`; 2. **deterioro**, evidenciado en el paso de *Coop. San Antonio* (`CSA`) y *Coop. San Francisco Solano* (`CLO`) hacia `C4`, junto a la fuerte caída de *Coop. Hospicio* (`CHO`), mayor desplazamiento multivariante del sistema (`8.07`); y 3. **reposicionamiento**, con *PYME Ecofuturo* (`PEF`) transitando de `C1` a `C5` en 2026 y las cooperativas *Gainza* (`CMG`) y *San Pedro* (`CSP`) pasando hacia `C3`.
+
+```{r tabla-migraciones}
+tab_mig <- migraciones |>
+  transmute(
+    Sub = subsistema,
+    Entidad = paste0(nombre_corto, " (", entidad, ")"),
+    `2024` = codigo_cl(c2024),
+    `2025` = codigo_cl(c2025),
+    `2026` = codigo_cl(c2026),
+    `dMora (pp)` = sprintf("%+.2f", delta_mora_pp),
+    `dROA (pp)`  = sprintf("%+.2f", delta_roa_pp),
+    `Despl.` = round(desplaz_pc1_5, 2)
+  )
+
+mostrar_tabla(
+  tab_mig,
+  tam = "\\footnotesize",
+  sep_col = "4pt",
+  linesep = "",
+  align = c("l", "l", "c", "c", "c", "r", "r", "r"),
+  caption = "Entidades que migraron de perfil entre octubre de 2024 y octubre de 2026 (códigos C1--C5 según Tabla 2; Despl. = distancia euclidiana en PC1:5)."
+)
+```
+
+
+**Atípicos y limitaciones:** El diagnóstico $T^2$--$Q$ confirmó como atípicos principales a *Banco Nación Argentina* en 2026 ($T^2 = 44.63$, `CAP` $= 74.8\%$ y mora nula), *Coop. Hospicio* en 2026 ($Q = 207.96$, deterioro severo) e instituciones con estructuras específicas como *FONDECO IFD* y *La Promotora EFV*. Excluir a *Banco Nación Argentina* en una prueba de sensibilidad apenas alteró la varianza acumulada de `PC1:5` (`55.85%` vs. `56.30%`), confirmando la robustez del espacio PCA. Como limitaciones del estudio se identifican: 1. una silueta promedio moderada (`0.347`) con observaciones fronterizas en `C3` y `C4`, esperable en ratios financieros continuos; 2. el 43.7% de varianza residual fuera de `PC1:5`, que se vigila complementariamente mediante el estadístico $Q$; y 3. la anualización parcial a diez meses en `ROA` y `ROE` propia de cortes de octubre frente a cierres fiscales de diciembre.
+
+\newpage
+
+# Referencias {-}
+
+<div id="refs"></div>
